@@ -40,8 +40,19 @@ def fetch_data(limit=100):
 
 
 def process_data(data):
-    """Extract and transform the fields you need. Returns a list of dictionaries."""
-    pass
+    """Extract the fields we need. Returns a list of country dictionaries."""
+    countries = []
+    for item in data:
+        capitals = item.get("capitals") or []
+        countries.append({
+            "name": (item.get("names") or {}).get("common", "Unknown"),
+            "capital": capitals[0].get("name", "N/A") if capitals else "N/A",
+            "region": item.get("region") or "Unknown",
+            "subregion": item.get("subregion") or "Unknown",
+            "population": item.get("population") or 0,
+            "area": (item.get("area") or {}).get("kilometers") or 0,
+        })
+    return countries
 
 
 def display_results(results):
