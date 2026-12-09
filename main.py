@@ -1,17 +1,42 @@
+import os
+
 import requests
 
-API_URL = "https://your-api-url-here.com"  # Replace with your chosen API endpoint
+API_URL = "https://api.restcountries.com/countries/v5"
+API_KEY = os.environ.get("RESTCOUNTRIES_API_KEY")
+FIELDS = "names.common,capitals,region,subregion,population,area"
 
 
-def fetch_data():
-    """Fetch data from the API. Returns the raw JSON response, or an empty list on failure."""
+def fetch_data(limit=100):
+    """Fetch all countries from the API. Returns a list of raw records, or an empty list on failure."""
+    if not API_KEY:
+        print("Error: no API key found. Set the RESTCOUNTRIES_API_KEY environment variable.")
+        return []
+
+    headers = {"Authorization": f"Bearer {API_KEY}"}
+    records = []
+    offset = 0
+
     try:
-        response = requests.get(API_URL)
-        response.raise_for_status()
-        return response.json()
+        while True:
+            params = {"response_fields": FIELDS, "limit": limit, "offset": offset}
+            response = requests.get(API_URL, headers=headers, params=params, timeout=15)
+            response.raise_for_status()
+
+            data = response.json().get("data", {})
+            objects = data.get("objects", [])
+            records.extend(objects)
+
+            if not data.get("meta", {}).get("more") or not objects:
+                return records
+            offset += len(objects)
+    except requests.exceptions.HTTPError as e:
+        print(f"Error: the API returned a bad status code ({e.response.status_code}).")
     except requests.exceptions.RequestException as e:
         print(f"Error: could not fetch data. {e}")
-        return []
+    except ValueError:
+        print("Error: the API response was not valid JSON.")
+    return []
 
 
 def process_data(data):
